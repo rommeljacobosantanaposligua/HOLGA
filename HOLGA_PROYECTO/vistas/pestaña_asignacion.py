@@ -41,7 +41,7 @@ class AsignacionTab(ttk.Frame, Observador):
         self.entry_cantidad = ttk.Entry(frame, width=10)
         self.entry_cantidad.grid(row=5, column=1, padx=6, pady=8, sticky="w")
 
-        ttk.Button(frame, text="🚀 Asignar Clase", command=self.ejecutar_asignacion).grid(row=6, column=0, columnspan=2, pady=16)
+        ttk.Button(frame, text="Asignar Clase", style="Primario.TButton", command=self.ejecutar_asignacion).grid(row=6, column=0, columnspan=2, pady=16)
 
     # --- Patrón Observador ---
 

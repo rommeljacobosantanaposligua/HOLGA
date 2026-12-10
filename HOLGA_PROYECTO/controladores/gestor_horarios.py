@@ -152,8 +152,166 @@ class GestorHorarios(Sujeto):
         return True, "Asignación exitosa."
 
     def guardar(self) -> None:
-        self._repositorio.guardar([a.to_dict() for a in self._asignaciones])
+        entidades = {
+            "docentes": [d.to_dict() for d in self._docentes],
+            "aulas": [a.to_dict() for a in self._aulas],
+            "materias": [m.to_dict() for m in self._materias],
+            "paralelos": [p.to_dict() for p in self._paralelos],
+            "franjas": [f.to_dict() for f in self._franjas],
+        }
+        self._repositorio.guardar([a.to_dict() for a in self._asignaciones], entidades)
+
+    # --- Filtrado por sesión (docente / estudiante) y gestión del admin ---
+
+    def obtener_asignaciones_por_docente(self, nombre_docente: str) -> List[AsignacionDTO]:
+        clave = (nombre_docente or "").strip().lower()
+        return [a for a in self.obtener_asignaciones()
+                if (a.docente or "").strip().lower() == clave]
+
+    def obtener_asignaciones_por_paralelo(self, nombre_paralelo: str) -> List[AsignacionDTO]:
+        clave = (nombre_paralelo or "").strip().lower()
+        return [a for a in self.obtener_asignaciones()
+                if (a.paralelo or "").strip().lower() == clave]
+
+    def eliminar_asignacion(self, indice: int) -> bool:
+        """Elimina la asignación en la posición indicada (solo administrador)."""
+        if not (0 <= indice < len(self._asignaciones)):
+            return False
+        eliminada = self._asignaciones.pop(indice)
+        try:
+            self.guardar()
+        except OSError:
+            self._asignaciones.insert(indice, eliminada)
+            return False
+        self.notificar("asignacion_eliminada", eliminada)
+        return True
+
+    def tiene_datos(self) -> bool:
+        return bool(self._docentes or self._aulas or self._materias
+                    or self._paralelos or self._franjas or self._asignaciones)
+
+    def cargar_datos_demo(self) -> bool:
+        """Siembra datos de demostración solo cuando el sistema está vacío."""
+        if self.tiene_datos():
+            return False
+        self.registrar_docente("Jarold Ormaza", 40)
+        self.registrar_docente("Maria Fernanda Lopez", 32)
+        self.registrar_aula("105", 30)
+        self.registrar_aula("104", 28)
+        self.registrar_materia("POO", 4, 1)
+        self.registrar_materia("Base de Datos", 4, 2)
+        self.registrar_paralelo("A")
+        self.registrar_paralelo("B")
+        self.registrar_franja("Lunes", "8", "10")
+        self.registrar_franja("Martes", "10", "12")
+
+        docente1 = self.obtener_docente_por_nombre("Jarold Ormaza")
+        aula1 = self.obtener_aula_por_nombre("105")
+        materia1 = self.obtener_materia_por_nombre("POO")
+        paralelo1 = self.obtener_paralelo_por_nombre("A")
+        franja1 = self.obtener_franja_por_clave("Lunes", "8", "10")
+        self.asignar_clase(docente1, aula1, 30, materia1, paralelo1, franja1)
+
+        docente2 = self.obtener_docente_por_nombre("Maria Fernanda Lopez")
+        aula2 = self.obtener_aula_por_nombre("104")
+        materia2 = self.obtener_materia_por_nombre("Base de Datos")
+        paralelo2 = self.obtener_paralelo_por_nombre("B")
+        franja2 = self.obtener_franja_por_clave("Martes", "10", "12")
+        self.asignar_clase(docente2, aula2, 28, materia2, paralelo2, franja2)
+
+        self.guardar()
+        return True
+
+    # --- Carga con hidratación de entidades desde el JSON ---
+
+    def _asegurar_docente(self, nombre, horas=40):
+        existente = self.obtener_docente_por_nombre(nombre)
+        if existente is not None:
+            return existente
+        docente = Docente(nombre.strip(), int(horas or 40))
+        self._docentes.append(docente)
+        return docente
+
+    def _asegurar_aula(self, nombre, capacidad=30):
+        existente = self.obtener_aula_por_nombre(nombre)
+        if existente is not None:
+            return existente
+        aula = Aula(nombre.strip(), int(capacidad or 30))
+        self._aulas.append(aula)
+        return aula
+
+    def _asegurar_materia(self, nombre, carga=4, nivel=1):
+        existente = self.obtener_materia_por_nombre(nombre)
+        if existente is not None:
+            return existente
+        materia = Materia(nombre.strip(), int(carga or 4), int(nivel or 1))
+        self._materias.append(materia)
+        return materia
+
+    def _asegurar_paralelo(self, nombre):
+        existente = self.obtener_paralelo_por_nombre(nombre)
+        if existente is not None:
+            return existente
+        paralelo = Paralelo(nombre.strip())
+        self._paralelos.append(paralelo)
+        return paralelo
+
+    def _asegurar_franja(self, dia, inicio, fin):
+        existente = self.obtener_franja_por_clave(str(dia), str(inicio), str(fin))
+        if existente is not None:
+            return existente
+        franja = FranjaHoraria(str(dia).strip(), str(inicio).strip(), str(fin).strip())
+        self._franjas.append(franja)
+        return franja
 
     def cargar(self) -> None:
         datos = self._repositorio.cargar()
+        if not isinstance(datos, dict):
+            datos = {}
+
+        for d in datos.get("docentes", []) or []:
+            if isinstance(d, dict) and d.get("nombre"):
+                self._asegurar_docente(d["nombre"], d.get("horas", 40))
+        for a in datos.get("aulas", []) or []:
+            if isinstance(a, dict) and a.get("nombre"):
+                self._asegurar_aula(a["nombre"], a.get("capacidad", 30))
+        for m in datos.get("materias", []) or []:
+            if isinstance(m, dict) and m.get("nombre"):
+                self._asegurar_materia(m["nombre"], m.get("carga", 4), m.get("nivel", 1))
+        for p in datos.get("paralelos", []) or []:
+            nombre = p.get("nombre") if isinstance(p, dict) else p
+            if nombre:
+                self._asegurar_paralelo(str(nombre))
+        for f in datos.get("franjas", []) or []:
+            if isinstance(f, dict) and f.get("dia"):
+                self._asegurar_franja(f["dia"], f.get("inicio", "8"), f.get("fin", "10"))
+
+        for a in datos.get("asignaciones", []) or []:
+            if not isinstance(a, dict) or not a.get("docente") or not a.get("aula"):
+                continue
+            docente = self._asegurar_docente(a["docente"])
+            aula = self._asegurar_aula(a["aula"], a.get("cantidad", 30))
+            materia = self._asegurar_materia(a["materia"]) if a.get("materia") else None
+            paralelo = self._asegurar_paralelo(a["paralelo"]) if a.get("paralelo") else None
+            franja_dict = None
+            franja = None
+            if isinstance(a.get("franja"), dict) and a["franja"].get("dia"):
+                franja = self._asegurar_franja(
+                    a["franja"]["dia"], a["franja"].get("inicio", "8"),
+                    a["franja"].get("fin", "10"))
+                franja_dict = franja.to_dict()
+            detalle = a.get("detalle") or (
+                f"{docente.nombre} | {materia.nombre if materia else 'General'} | "
+                f"Paralelo: {paralelo.nombre if paralelo else 'N/A'} | "
+                f"{aula.mostrar_info()} | "
+                f"{franja.mostrar_info() if franja else 'Sin franja'}")
+            self._asignaciones.append(Asignacion(
+                docente_nombre=docente.nombre, aula_nombre=aula.nombre,
+                cantidad_estudiantes=int(a.get("cantidad", 0) or 0),
+                materia_nombre=materia.nombre if materia else None,
+                paralelo_nombre=paralelo.nombre if paralelo else None,
+                franja=franja_dict, detalle=detalle))
+            if paralelo and materia:
+                paralelo.agregar_materia(materia)
+
         self.notificar("datos_cargados", datos)

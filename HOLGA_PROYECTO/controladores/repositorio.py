@@ -48,6 +48,11 @@ class RepositorioDatosJSON(IRepositorio):
                 for a in asignaciones
             ]
         }
+        # Además de las asignaciones se persisten las entidades base
+        # (docentes, aulas, materias, paralelos y franjas) para que la
+        # sesión del administrador no pierda lo registrado al reiniciar.
+        if entidades:
+            datos.update(entidades)
         with open(self.archivo, "w", encoding="utf-8") as f:
             json.dump(datos, f, indent=4, ensure_ascii=False)
 

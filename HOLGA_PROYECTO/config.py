@@ -1,28 +1,49 @@
 """
 Configuración centralizada de la aplicación HOLGA.
-Aquí se definen constantes de estilo, dimensiones y mensajes.
+Paleta institucional formal (azul marino ULEAM + rojo institucional),
+dimensiones y ruta del logo.
 """
+import os
 
-# --- Paleta de colores (diseño moderno) ---
-COLOR_PRIMARIO = "#1f2a36"      # Azul oscuro profundo
-COLOR_SECUNDARIO = "#2c3e50"    # Azul pizarra
-COLOR_ACENTO = "#3498db"        # Azul brillante
-COLOR_EXITO = "#27ae60"         # Verde esmeralda
-COLOR_PELIGRO = "#c0392b"       # Rojo fuerte
-COLOR_ADVERTENCIA = "#f39c12"   # Naranja
-COLOR_FONDO = "#f4f6f8"         # Gris claro
-COLOR_SUPERFICIE = "#ffffff"    # Blanco
-COLOR_TEXTO = "#2c3e50"         # Texto principal
-COLOR_TEXTO_CLARO = "#ffffff"   # Texto sobre fondos oscuros
-COLOR_BORDE = "#bdc3c7"         # Bordes suaves
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+RUTA_LOGO_PROYECTO = os.path.join(BASE_DIR, "assets", "logo_uleam.png")
+RUTA_LOGO_ORIGINAL = r"C:\Users\Romme\Downloads\LOGO-ULEAM.png"
+
+
+def obtener_ruta_logo() -> str:
+    """Prefiere la copia del proyecto; si no existe, usa la ruta original."""
+    if os.path.exists(RUTA_LOGO_PROYECTO):
+        return RUTA_LOGO_PROYECTO
+    return RUTA_LOGO_ORIGINAL
+
+
+# --- Paleta institucional ---
+COLOR_PRIMARIO = "#0f2a44"       # Azul marino institucional
+COLOR_SECUNDARIO = "#1b3a5c"     # Azul marino claro
+COLOR_ACENTO = "#b03a2e"         # Rojo institucional ULEAM
+COLOR_ACENTO_HOVER = "#922b21"
+COLOR_EXITO = "#1e8449"
+COLOR_PELIGRO = "#b03a2e"
+COLOR_ADVERTENCIA = "#ca6f1e"
+COLOR_FONDO = "#eef1f5"          # Gris azulado claro
+COLOR_SUPERFICIE = "#ffffff"
+COLOR_SUPERFICIE_ALT = "#f7f9fb"
+COLOR_TEXTO = "#1c2833"
+COLOR_TEXTO_SUAVE = "#5d6d7e"
+COLOR_TEXTO_CLARO = "#ffffff"
+COLOR_BORDE = "#d5dbe1"
+COLOR_SIDEBAR = "#0f2a44"
+COLOR_SIDEBAR_ACTIVO = "#1b3a5c"
 
 # --- Dimensiones ---
-ANCHO_VENTANA = 1150
-ALTO_VENTANA = 750
-ANCHO_MINIMO = 950
-ALTO_MINIMO = 650
+ANCHO_VENTANA = 1240
+ALTO_VENTANA = 780
+ANCHO_MINIMO = 1020
+ALTO_MINIMO = 660
+ANCHO_LOGIN = 1080
+ALTO_LOGIN = 700
 
-# --- Mensajes de la aplicación ---
+# --- Mensajes ---
 MSG_EXITO_ASIGNAR = "Clase asignada correctamente."
 MSG_ERROR_CAPACIDAD = "Capacidad del aula insuficiente para la cantidad de estudiantes."
 MSG_ERROR_CONFLICTO = "Conflicto de horario: el docente o el aula ya están ocupados en esta franja."

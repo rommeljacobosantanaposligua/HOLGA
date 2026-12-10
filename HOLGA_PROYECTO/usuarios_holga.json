@@ -1,0 +1,28 @@
+{
+    "usuarios": [
+        {
+            "usuario": "admin",
+            "clave_hash": "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9",
+            "rol": "Administrador",
+            "nombre_visible": "Administrador del sistema",
+            "docente_nombre": null,
+            "paralelo": null
+        },
+        {
+            "usuario": "docente",
+            "clave_hash": "9228105f4ea40ae4b70fde55ee2caf4495c1f188333c41ef566417ab04819f56",
+            "rol": "Docente",
+            "nombre_visible": "Jarold Ormaza",
+            "docente_nombre": "Jarold Ormaza",
+            "paralelo": null
+        },
+        {
+            "usuario": "estudiante",
+            "clave_hash": "2e63a1090735f47213fea3b974418e3e42437325f313b3d3d2f6238cc22298f9",
+            "rol": "Estudiante",
+            "nombre_visible": "Estudiante — Paralelo A",
+            "docente_nombre": null,
+            "paralelo": "A"
+        }
+    ]
+}

@@ -12,10 +12,11 @@ from controladores.eventos import Observador
 
 
 class RegistroTab(ttk.Frame, Observador):
-    def __init__(self, padre, gestor):
+    def __init__(self, padre, gestor, servicio_auth=None):
         ttk.Frame.__init__(self, padre)
         Observador.__init__(self)
         self.gestor = gestor
+        self.servicio_auth = servicio_auth
         self.gestor.adjuntar(self)
         self.configurar_formulario()
 
@@ -68,7 +69,7 @@ class RegistroTab(ttk.Frame, Observador):
         self.entry_paralelo_nombre.grid(row=4, column=1, padx=6, pady=6, sticky="w")
         ttk.Button(frame, text="Agregar Paralelo", command=self.agregar_paralelo).grid(row=4, column=4, padx=8)
 
-        ttk.Button(frame, text="💾 Guardar en JSON", command=self.guardar_datos).grid(row=5, column=0, columnspan=7, pady=16)
+        ttk.Button(frame, text="Guardar en JSON", command=self.guardar_datos).grid(row=5, column=0, columnspan=7, pady=16)
 
     # --- Patrón Observador ---
 
@@ -94,6 +95,8 @@ class RegistroTab(ttk.Frame, Observador):
         try:
             exito, msg = self.gestor.registrar_docente(nombre, horas)
             if exito:
+                if self.servicio_auth is not None:
+                    msg += "\n" + self.servicio_auth.asegurar_usuario_docente(nombre)
                 messagebox.showinfo("Éxito", msg)
                 self.entry_docente_nombre.delete(0, tk.END)
                 self.entry_docente_horas.delete(0, tk.END)
@@ -157,11 +160,16 @@ class RegistroTab(ttk.Frame, Observador):
             return
         exito, msg = self.gestor.registrar_paralelo(nombre)
         if exito:
+            if self.servicio_auth is not None:
+                msg += "\n" + self.servicio_auth.asegurar_usuario_estudiante(nombre)
             messagebox.showinfo("Éxito", msg)
             self.entry_paralelo_nombre.delete(0, tk.END)
         else:
             messagebox.showerror("Error", msg)
 
     def guardar_datos(self):
-        self.gestor.guardar()
-        messagebox.showinfo("Guardado", "Datos guardados correctamente en JSON.")
+        try:
+            self.gestor.guardar()
+            messagebox.showinfo("Guardado", "Datos guardados correctamente en JSON.")
+        except OSError as e:
+            messagebox.showerror("Error", f"No se pudo guardar: {e}")
