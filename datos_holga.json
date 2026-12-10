@@ -1,0 +1,18 @@
+{
+    "asignaciones": [
+        {
+            "docente": "Jarold Ormaza",
+            "aula": "105",
+            "cantidad": 30,
+            "materia": "POO",
+            "paralelo": "A",
+            "franja": {
+                "tipo": "Franja",
+                "dia": "3",
+                "inicio": "8",
+                "fin": "18"
+            },
+            "detalle": "Jarold Ormaza | POO | Paralelo: A | Aula: 105 (Cap: 30) | Horario: 3 de 8 a 18"
+        }
+    ]
+}
